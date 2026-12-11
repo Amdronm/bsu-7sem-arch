@@ -1,0 +1,25 @@
+time="2026-12-11T21:41:16+03:00" level=warning msg="The test has generated metrics with 100437 unique time series, which is higher than the suggested limit of 100000 and could cause high memory usage. Consider not using high-cardinality values like unique IDs as metric tags or, if you need them in the URL, use the name metric tag or URL grouping. See https://grafana.com/docs/k6/latest/using-k6/tags-and-groups/ for details." component=metrics-engine-ingester
+time="2026-12-11T21:41:17+03:00" level=warning msg="The test has generated metrics with 204036 unique time series, which is higher than the suggested limit of 100000 and could cause high memory usage. Consider not using high-cardinality values like unique IDs as metric tags or, if you need them in the URL, use the name metric tag or URL grouping. See https://grafana.com/docs/k6/latest/using-k6/tags-and-groups/ for details." component=metrics-engine-ingester
+time="2026-12-11T21:41:19+03:00" level=warning msg="The test has generated metrics with 403539 unique time series, which is higher than the suggested limit of 100000 and could cause high memory usage. Consider not using high-cardinality values like unique IDs as metric tags or, if you need them in the URL, use the name metric tag or URL grouping. See https://grafana.com/docs/k6/latest/using-k6/tags-and-groups/ for details." component=metrics-engine-ingester
+
+
+  █ TOTAL RESULTS 
+
+    HTTP
+    http_req_duration..............: avg=4.87ms med=3.92ms p(95)=10.43ms max=121.13ms
+      { expected_response:true }...: avg=4.87ms med=3.92ms p(95)=10.43ms max=121.13ms
+    http_req_failed................: 0.00%  0 out of 50000
+    http_reqs......................: 50000  9814.177891/s
+
+    EXECUTION
+    iteration_duration.............: avg=5.06ms med=4.07ms p(95)=10.83ms max=122.86ms
+    iterations.....................: 50000  9814.177891/s
+    vus............................: 50     min=50         max=50
+    vus_max........................: 50     min=50         max=50
+
+    NETWORK
+    data_received..................: 20 MB  4.0 MB/s
+    data_sent......................: 4.0 MB 793 kB/s
+
+
+
