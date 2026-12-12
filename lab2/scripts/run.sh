@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# Прогон одного сценария эксперимента.
-#
-#   scripts/run.sh baseline      — без кэша (только Postgres)
-#   scripts/run.sh cache         — cache-aside с прогретым Redis
-#   scripts/run.sh redis-stop    — кэш, на CHAOS_AT сек `docker stop redis`, через CHAOS_DUR сек `docker start`
-#   scripts/run.sh redis-flush   — кэш, на CHAOS_AT сек `redis-cli FLUSHALL`
-#
-# Env: VUS (400), HOLD (2m; для chaos-сценариев 3m), CHAOS_AT (60), CHAOS_DUR (60),
-#      NAME (имя папки результатов, по умолчанию = сценарий), API_ARGS (доп. флаги для api)
+# Env: VUS, HOLD, CHAOS_AT, CHAOS_DUR, NAME (results dir), API_ARGS
 set -euo pipefail
 
 SCENARIO=${1:?usage: run.sh baseline|cache|redis-stop|redis-flush}
@@ -35,7 +27,6 @@ PIDS=()
 cleanup() {
   for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; done
   wait 2>/dev/null || true
-  # если упали посреди redis-stop — поднимем Redis обратно
   docker start "$REDIS_C" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -80,7 +71,7 @@ event load_start
 k6 run \
   --summary-trend-stats "avg,min,med,p(90),p(95),p(99),max" \
   --summary-export "$OUT/summary.json" \
-  "$ROOT/k6/load.js" 2>&1 | tee "$OUT/k6.txt" || true   # exit!=0 при нарушении thresholds — это ок
+  "$ROOT/k6/load.js" 2>&1 | tee "$OUT/k6.txt" || true  # non-zero exit on failed thresholds
 event load_end
 sleep 2
 log "done -> $OUT"

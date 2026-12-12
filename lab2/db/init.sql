@@ -1,4 +1,3 @@
--- Таблица пользователей: 50 000 строк, 10 колонок.
 CREATE TABLE users (
     id          BIGSERIAL PRIMARY KEY,
     username    TEXT        NOT NULL UNIQUE,

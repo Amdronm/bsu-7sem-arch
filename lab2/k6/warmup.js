@@ -1,4 +1,4 @@
-// Прогрев кэша: ровно по одному запросу на каждый id 1..MAX_ID.
+// Cache warmup: one request per id.
 import http from 'k6/http';
 import exec from 'k6/execution';
 

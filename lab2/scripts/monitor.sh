@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Посекундно (насколько позволяет docker stats) пишет CPU/RAM контейнеров в CSV.
 OUT=${1:?usage: monitor.sh out.csv}
 echo "ts,name,cpu_pct,mem" >"$OUT"
 while true; do

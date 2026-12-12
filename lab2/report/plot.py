@@ -1,8 +1,4 @@
-"""Построение графиков и сводных таблиц по results/*.
-
-Запуск:  report/.venv/bin/python report/plot.py
-Выход:   report/img/*.png, report/summary.md
-"""
+"""Builds report/img/*.png and report/summary.md from results/."""
 
 import csv
 import json
@@ -11,15 +7,14 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.ticker import FuncFormatter  # noqa: E402
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results"
 IMG = ROOT / "report" / "img"
 IMG.mkdir(parents=True, exist_ok=True)
 
-# Палитра (эталонная categorical, светлая тема) — цвет закреплён за сценарием.
 SURFACE, TEXT, TEXT2, GRID = "#ffffff", "#191919", "#666666", "#e6e6e6"
 COLORS = {
     "baseline": "#257de0",
@@ -71,13 +66,12 @@ def read_csv(path):
 
 
 def load_timeline(name):
-    """app_stats + docker_stats + events, время в секундах от начала нагрузки."""
     d = RES / name
     events = {r["event"]: float(r["ts"]) for r in read_csv(d / "events.csv")}
     t0, t1 = events["load_start"], events["load_end"]
     app = [r for r in read_csv(d / "app_stats.csv") if t0 <= float(r["ts"]) <= t1 + 1]
     t = [float(r["ts"]) - t0 for r in app]
-    col = lambda k: [float(r[k]) for r in app]  # noqa: E731
+    col = lambda k: [float(r[k]) for r in app]
     hits, misses = col("cache_hits"), col("cache_misses")
     rps = col("rps")
     hit_ratio = [100 * h / r if r else 0 for h, r in zip(hits, rps)]
@@ -93,7 +87,6 @@ def load_timeline(name):
 
 
 def num(v):
-    """Целое с пробелом-разделителем тысяч: 31 631."""
     return f"{v:,.0f}".replace(",", "\u202f")
 
 
@@ -107,7 +100,6 @@ def save(fig, name):
     print("wrote", IMG / name)
 
 
-# ---------- 1. Перцентили задержки: baseline vs cache ----------
 def plot_percentiles(sums):
     names = [n for n in ("baseline", "cache") if sums.get(n)]
     fig, ax = plt.subplots(figsize=(9, 4.8))
@@ -130,7 +122,6 @@ def plot_percentiles(sums):
     save(fig, "latency_percentiles.png")
 
 
-# ---------- 2. Профиль перцентилей по всем сценариям ----------
 def plot_percentile_profile(sums):
     fig, ax = plt.subplots(figsize=(9, 5))
     names = [n for n in SCENARIOS if sums.get(n)]
@@ -149,7 +140,6 @@ def plot_percentile_profile(sums):
     save(fig, "latency_profile_all.png")
 
 
-# ---------- 3. Пропускная способность ----------
 def plot_rps(sums):
     names = [n for n in SCENARIOS if sums.get(n)]
     fig, ax = plt.subplots(figsize=(9, 3.6))
@@ -167,7 +157,6 @@ def plot_rps(sums):
     save(fig, "throughput.png")
 
 
-# ---------- 4. Таймлайн сценариев отказа ----------
 def mark_events(ax, ev, first):
     for key, label in (("redis_stop", "stop"), ("redis_start", "start"), ("redis_flushall", "FLUSHALL")):
         if key in ev:
@@ -178,7 +167,6 @@ def mark_events(ax, ev, first):
 
 
 def plot_chaos_single(name, tl):
-    """Один сценарий отказа: 5 панелей с общей осью времени."""
     fig, axes = plt.subplots(5, 1, figsize=(10, 11), sharex=True)
     c = "#257de0"
     panels = [
@@ -201,7 +189,7 @@ def plot_chaos_single(name, tl):
     axes[4].set_ylabel("% (200 = лимит)")
     axes[4].set_title("CPU контейнера PostgreSQL (docker stats)")
     axes[4].set_xlabel("Время от начала нагрузки, с")
-    for i, ax in enumerate(axes):
+    for ax in axes:
         mark_events(ax, tl["events"], True)
         ax.set_ylim(bottom=0 if ax.get_yscale() == "linear" else None)
     fig.suptitle(LABELS[name], x=0.01, ha="left", fontsize=13, fontweight="bold")
@@ -227,7 +215,6 @@ def plot_chaos_compare(tls):
             ax.set_ylim(bottom=0)
         ax.set_ylabel(unit)
         ax.set_title(title)
-    # окно отказа (по сценарию redis-stop)
     ref = tls.get("redis-stop") or tls[names[0]]
     ev = ref["events"]
     for ax in axes:
@@ -245,12 +232,11 @@ def plot_chaos_compare(tls):
     save(fig, "timeline_compare.png")
 
 
-# ---------- Таблицы ----------
 def phase_stats(tl, a, b):
     idx = [i for i, t in enumerate(tl["t"]) if a <= t < b]
     if not idx:
         return None
-    avg = lambda k: sum(tl[k][i] for i in idx) / len(idx)  # noqa: E731
+    avg = lambda k: sum(tl[k][i] for i in idx) / len(idx)
     return {"rps": avg("rps"), "p50": avg("p50"), "p99": avg("p99"), "hit": avg("hit"),
             "db": avg("db"), "redis_err": avg("redis_err"), "pg_waits": avg("pg_waits"),
             "p99_max": max(tl["p99"][i] for i in idx)}

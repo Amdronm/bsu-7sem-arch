@@ -14,9 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Stats собирает посекундные метрики на стороне сервера и пишет их в CSV.
-// Нужен для временных графиков (особенно в сценариях отказа Redis),
-// т.к. k6 выдаёт только агрегированную сводку.
+// Stats writes per-second server metrics to CSV.
 type Stats struct {
 	db *pgxpool.Pool
 

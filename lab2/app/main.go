@@ -36,7 +36,7 @@ FROM users WHERE id = $1`
 
 type server struct {
 	db         *pgxpool.Pool
-	rdb        *redis.Client // nil, если кэш выключен
+	rdb        *redis.Client // nil when cache is disabled
 	ttl        time.Duration
 	reqTimeout time.Duration
 	stats      *Stats
@@ -52,7 +52,7 @@ func main() {
 		pgPool     = flag.Int("pg-pool", 32, "max Postgres connections in pool")
 		reqTimeout = flag.Duration("req-timeout", 2*time.Second, "per-request timeout (503 on exceed)")
 		statsFile  = flag.String("stats", "", "per-second stats CSV file (empty = disabled)")
-		// 3 — дефолт go-redis (ретраи с экспоненциальным backoff 8..512ms); -1 — без ретраев.
+		// 3 is the go-redis default (backoff 8..512ms), -1 disables retries
 		redisRetries = flag.Int("redis-retries", 3, "go-redis MaxRetries")
 	)
 	flag.Parse()
@@ -78,7 +78,6 @@ func main() {
 	s := &server{db: db, ttl: *ttl, reqTimeout: *reqTimeout}
 
 	if *useCache {
-		// Таймауты заданы явно: при падении Redis запрос не должен висеть дефолтные 3-5 секунд.
 		s.rdb = redis.NewClient(&redis.Options{
 			Addr:         *redisAddr,
 			DialTimeout:  500 * time.Millisecond,
@@ -123,10 +122,7 @@ func (s *server) getUser(w http.ResponseWriter, r *http.Request) {
 	s.stats.ObserveRequest(time.Since(start), status)
 }
 
-// handleGetUser реализует cache-aside:
-//  1. GET из Redis -> hit: отдаём.
-//  2. miss (или Redis недоступен) -> SELECT из Postgres.
-//  3. кладём результат в Redis с TTL (только если Redis отвечает).
+// handleGetUser implements cache-aside; on Redis errors it falls back to Postgres.
 func (s *server) handleGetUser(w http.ResponseWriter, r *http.Request) int {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
@@ -147,7 +143,6 @@ func (s *server) handleGetUser(w http.ResponseWriter, r *http.Request) int {
 			s.stats.cacheMisses.Add(1)
 			redisOK = true
 		default:
-			// Redis лежит / таймаут — деградируем до прямого чтения из БД.
 			s.stats.redisErrors.Add(1)
 		}
 	}

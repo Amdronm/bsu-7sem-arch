@@ -1,11 +1,4 @@
-// Основной нагрузочный тест: GET /users/{id} со случайным id.
-//
-// Параметры через env:
-//   BASE_URL  (http://127.0.0.1:8080)
-//   VUS       (400)  — число виртуальных пользователей на плато
-//   RAMP      (15s)  — разгон
-//   HOLD      (2m)   — длительность плато
-//   MAX_ID    (50000)
+// Env: BASE_URL, VUS, RAMP, HOLD, MAX_ID
 import http from 'k6/http';
 import { check } from 'k6';
 
@@ -27,7 +20,6 @@ export const options = {
       gracefulRampDown: '5s',
     },
   },
-  // SLO для отчёта (тест не прерывают, только помечают нарушение).
   thresholds: {
     http_req_failed: ['rate<0.01'],
     http_req_duration: ['p(95)<100', 'p(99)<250'],
